@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Go-Mboa · Douala</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: #f0f4f8;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1rem;
+        }
+        .container { max-width: 1100px; width: 100%; }
+        #ecranChoix { animation: fadeIn 0.5s ease; }
+        .hero {
+            background: linear-gradient(135deg, #0f172a, #1e3a5f);
+            color: white;
+            padding: 2.5rem 2rem;
+            border-radius: 20px;
+            text-align: center;
+            margin-bottom: 2.5rem;
+            border-left: 6px solid #fbbf24;
+        }
+        .hero h1 { font-size: 2.5rem; }
+        .hero p { color: #cbd5e1; font-size: 1.1rem; margin-top: 0.5rem; }
+        .choix-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+        .choix-card {
+            background: white;
+            padding: 2.5rem 2rem;
+            border-radius: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+        }
+        .choix-card:hover {
+            border-color: #2563eb;
+            transform: translateY(-6px);
+            box-shadow: 0 12px 32px rgba(37,99,235,0.15);
+        }
+        .choix-card .icon { font-size: 4rem; margin-bottom: 0.8rem; }
+        .choix-card h2 { font-size: 1.8rem; color: #0f172a; }
+        .choix-card p { color: #64748b; margin-top: 0.5rem; }
+
+        .form-container { display: none; animation: fadeIn 0.4s ease; }
+        .form-container.actif { display: block; }
+        .form-card {
+            background: white;
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+            border: 1px solid #e2e8f0;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .btn-retour {
+            background: transparent;
+            border: none;
+            color: #2563eb;
+            font-size: 1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+            font-weight: 600;
+        }
+        .btn-retour:hover { color: #1d4ed8; }
+        .form-card h2 {
+            font-size: 1.6rem;
+            margin-bottom: 1.5rem;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .form-card h2 span { font-size: 0.8rem; background: #dbeafe; color: #1d4ed8; padding: 0.1rem 0.7rem; border-radius: 40px; }
+        .form-group { margin-bottom: 1.2rem; }
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 0.3rem;
+        }
+        .form-group label .gps-badge {
+            background: #e2e8f0;
+            padding: 0.1rem 0.5rem;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 400;
+            color: #475569;
+        }
+        .input-gps-wrapper {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+        .input-gps-wrapper input {
+            flex: 1;
+            padding: 0.7rem 1rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            background: #f8fafc;
+        }
+        .input-gps-wrapper input:focus { outline: 2px solid #60a5fa; border-color: transparent; }
+        .btn-gps {
+            background: #0f172a;
+            color: white;
+            border: none;
+            padding: 0.6rem 1rem;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .btn-gps:hover { background: #1e293b; }
+        .btn-gps:disabled { opacity: 0.5; cursor: not-allowed; }
+        .form-group select {
+            width: 100%;
+            padding: 0.7rem 1rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            background: #f8fafc;
+        }
+        .tarif {
+            background: #f0f9ff;
+            border-radius: 10px;
+            padding: 0.8rem 1rem;
+            margin: 1rem 0;
+            border-left: 4px solid #2563eb;
+            text-align: center;
+            font-size: 1rem;
+        }
+        .tarif strong { color: #2563eb; }
+        .btn-submit {
+            width: 100%;
+            padding: 0.9rem;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            color: white;
+            margin-top: 0.5rem;
+        }
+        .btn-commander { background: #2563eb; }
+        .btn-commander:hover { background: #1d4ed8; }
+        .btn-reserver { background: #10b981; }
+        .btn-reserver:hover { background: #059669; }
+
+        #paiementContainer {
+            display: none;
+            animation: fadeIn 0.4s ease;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .paiement-card {
+            background: white;
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+            border: 1px solid #e2e8f0;
+        }
+        .paiement-card .recap {
+            background: #f8fafc;
+            padding: 1rem;
+            border-radius: 12px;
+            margin: 1rem 0;
+            border-left: 4px solid #2563eb;
+        }
+        .paiement-card .recap .total { font-weight: 700; font-size: 1.2rem; }
+        .paiement-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+        .paiement-options button {
+            padding: 1rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            background: white;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 1rem;
+            font-weight: 600;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.3rem;
+        }
+        .paiement-options button:hover {
+            border-color: #2563eb;
+            background: #f0f9ff;
+        }
+        .paiement-options button .icon { font-size: 2rem; }
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #0f172a;
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            z-index: 9999;
+            display: none;
+            border-left: 4px solid #10b981;
+            max-width: 350px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @media (max-width: 700px) {
+            .choix-grid { grid-template-columns: 1fr; }
+            .hero h1 { font-size: 1.8rem; }
+            .input-gps-wrapper { flex-wrap: wrap; }
+            .btn-gps { width: 100%; justify-content: center; }
+            .paiement-options { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- ÉCRAN DE CHOIX -->
+    <div id="ecranChoix">
+        <div class="hero">
+            <h1>🚖 Go-Mboa</h1>
+            <p>Réinventons les déplacements à Douala</p>
+        </div>
+        <div class="choix-grid">
+            <div class="choix-card" onclick="afficherFormulaire('reserver')">
+                <div class="icon">🚗</div>
+                <h2>Réserver</h2>
+                <p>Taxi, Premium, Van — trajet personnalisé</p>
+            </div>
+            <div class="choix-card" onclick="afficherFormulaire('commander')">
+                <div class="icon">📦</div>
+                <h2>Commander</h2>
+                <p>Livraison, Moto, Covoiturage — service rapide</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- FORMULAIRE RÉSERVER -->
+    <div class="form-container" id="formReserverContainer">
+        <div class="form-card">
+            <button class="btn-retour" onclick="retourAccueil()">← Retour</button>
+            <h2>🚖 Réserver <span>taxi / VTC</span></h2>
+            <form id="formReserver">
+                <div class="form-group">
+                    <label>Nom complet</label>
+                    <input type="text" name="nom" placeholder="Votre nom" required>
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" name="email" placeholder="ex: nom@email.com" required>
+                </div>
+                <div class="form-group">
+                    <label>📍 Localisation (départ) <span class="gps-badge">📡 GPS</span></label>
+                    <div class="input-gps-wrapper">
+                        <input type="text" name="depart" id="departReserver" placeholder="Ex: Aéroport de Douala" required>
+                        <button type="button" class="btn-gps" onclick="utiliserGPS('departReserver')">📍 GPS</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>🏁 Destination</label>
+                    <input type="text" name="arrivee" placeholder="Ex: Bonanjo" required>
+                </div>
+                <div class="form-group">
+                    <label>Type de véhicule</label>
+                    <select name="vehicule">
+                        <option value="taxi" selected>🚗 Taxi classique</option>
+                        <option value="moto">🛵 Moto</option>
+                        <option value="premium">⭐ Premium</option>
+                        <option value="van">🚐 Van</option>
+                    </select>
+                </div>
+                <div class="tarif" id="prixReserver">💰 Tarif estimé : <strong>--</strong></div>
+                <button type="submit" class="btn-submit btn-reserver">✅ Réserver maintenant</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- FORMULAIRE COMMANDER -->
+    <div class="form-container" id="formCommanderContainer">
+        <div class="form-card">
+            <button class="btn-retour" onclick="retourAccueil()">← Retour</button>
+            <h2>📦 Commander <span>livraison / service</span></h2>
+            <form id="formCommander">
+                <div class="form-group">
+                    <label>Nom complet</label>
+                    <input type="text" name="nom" placeholder="Votre nom" required>
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" name="email" placeholder="ex: nom@email.com" required>
+                </div>
+                <div class="form-group">
+                    <label>📍 Localisation (départ) <span class="gps-badge">📡 GPS</span></label>
+                    <div class="input-gps-wrapper">
+                        <input type="text" name="depart" id="departCommander" placeholder="Ex: Bonapriso" required>
+                        <button type="button" class="btn-gps" onclick="utiliserGPS('departCommander')">📍 GPS</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>🏁 Destination</label>
+                    <input type="text" name="arrivee" placeholder="Ex: Marché Central" required>
+                </div>
+                <div class="form-group">
+                    <label>Type de service</label>
+                    <select name="vehicule">
+                        <option value="moto">🛵 Moto</option>
+                        <option value="covoiturage" selected>👥 Covoiturage</option>
+                        <option value="taxi">🚗 Taxi</option>
+                        <option value="van">🚐 Van</option>
+                    </select>
+                </div>
+                <div class="tarif" id="prixCommander">💰 Tarif estimé : <strong>--</strong></div>
+                <button type="submit" class="btn-submit btn-commander">✅ Commander maintenant</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- PAIEMENT -->
+    <div id="paiementContainer">
+        <div class="paiement-card">
+            <button class="btn-retour" onclick="annulerPaiement()">← Annuler</button>
+            <h2>💳 Paiement</h2>
+            <div class="recap" id="recapPaiement"></div>
+            <p style="font-weight:600; margin-top:1rem;">Choisissez votre moyen de paiement :</p>
+            <div class="paiement-options">
+                <button onclick="payerAvecStartbutton('card')">
+                    <span class="icon">💳</span> Carte bancaire
+                </button>
+                <button onclick="payerAvecStartbutton('mobile_money')">
+                    <span class="icon">📱</span> Mobile Money
+                </button>
+            </div>
+            <p style="font-size:0.8rem; color:#64748b; text-align:center; margin-top:1rem;">
+                🔒 Paiement sécurisé par Startbutton
+            </p>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+</div>
+
+<script>
+    // ========== VARIABLES GLOBALES ==========
+    let commandeEnCours = null;
+    let sdkCharge = false;
+
+    // ========== FONCTION POUR CHARGER LE SDK STARTBUTTON ==========
+    function chargerStartbutton(callback) {
+        if (typeof window.SBInit !== 'undefined') {
+            sdkCharge = true;
+            if (callback) callback();
+            return;
+        }
+
+        showToast('⏳ Chargement du système de paiement...', 'success');
+        const script = document.createElement('script');
+        script.src = 'https://checkout.startbutton.tech/version/latest/sb-web-sdk.min.js';
+        script.async = true;
+        script.onload = function() {
+            sdkCharge = true;
+            showToast('✅ Système de paiement chargé', 'success');
+            if (callback) callback();
+        };
+        script.onerror = function() {
+            showToast('❌ Erreur de chargement du SDK de paiement. Vérifiez votre connexion.', 'error');
+        };
+        document.head.appendChild(script);
+    }
+
+    // ========== NAVIGATION ==========
+    function afficherFormulaire(type) {
+        document.getElementById('ecranChoix').style.display = 'none';
+        document.getElementById('paiementContainer').style.display = 'none';
+        if (type === 'reserver') {
+            document.getElementById('formReserverContainer').classList.add('actif');
+            estimerPrix('formReserver', 'prixReserver');
+        } else {
+            document.getElementById('formCommanderContainer').classList.add('actif');
+            estimerPrix('formCommander', 'prixCommander');
+        }
+    }
+
+    function retourAccueil() {
+        document.getElementById('formReserverContainer').classList.remove('actif');
+        document.getElementById('formCommanderContainer').classList.remove('actif');
+        document.getElementById('paiementContainer').style.display = 'none';
+        document.getElementById('ecranChoix').style.display = 'block';
+        commandeEnCours = null;
+    }
+
+    function annulerPaiement() {
+        document.getElementById('paiementContainer').style.display = 'none';
+        commandeEnCours = null;
+        retourAccueil();
+    }
+
+    // ========== GPS ==========
+    async function utiliserGPS(inputId) {
+        const btn = event.target;
+        btn.textContent = '⏳ Chargement...';
+        btn.disabled = true;
+
+        if (!navigator.geolocation) {
+            showToast('❌ GPS non supporté', 'error');
+            btn.textContent = '📍 GPS';
+            btn.disabled = false;
+            return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+            async function(pos) {
+                const lat = pos.coords.latitude;
+                const lng = pos.coords.longitude;
+                const input = document.getElementById(inputId);
+
+                try {
+                    const resp = await fetch(
+                        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=16&accept-language=fr`
+                    );
+                    const data = await resp.json();
+                    if (data && data.display_name) {
+                        const parts = data.display_name.split(',');
+                        const quartier = parts.slice(0, 2).join(',').trim();
+                        input.value = quartier || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+                        showToast('📍 Position détectée : ' + input.value, 'success');
+                    } else {
+                        input.value = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+                        showToast('📍 Coordonnées GPS : ' + input.value, 'success');
+                    }
+                } catch (e) {
+                    input.value = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+                    showToast('📍 Coordonnées GPS : ' + input.value, 'success');
+                }
+
+                const form = input.closest('form');
+                if (form.id === 'formReserver') estimerPrix('formReserver', 'prixReserver');
+                else if (form.id === 'formCommander') estimerPrix('formCommander', 'prixCommander');
+
+                btn.textContent = '📍 GPS';
+                btn.disabled = false;
+            },
+            function(err) {
+                showToast('❌ Erreur GPS : ' + err.message, 'error');
+                btn.textContent = '📍 GPS';
+                btn.disabled = false;
+            },
+            { enableHighAccuracy: true, timeout: 10000 }
+        );
+    }
+
+    // ========== ESTIMATION PRIX ==========
+    async function estimerPrix(formId, prixElementId) {
+        const form = document.getElementById(formId);
+        const formData = new FormData(form);
+        const depart = formData.get('depart');
+        const arrivee = formData.get('arrivee');
+        const vehicule = formData.get('vehicule');
+        const prixSpan = document.getElementById(prixElementId).querySelector('strong');
+
+        if (!depart || !arrivee) {
+            prixSpan.textContent = '--';
+            return;
+        }
+
+        try {
+            const resp = await fetch('/api/prix', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ depart, arrivee, vehicule })
+            });
+            const data = await resp.json();
+            if (data.prix) {
+                prixSpan.textContent = data.prix + ' FCFA';
+            } else {
+                prixSpan.textContent = 'Erreur';
+            }
+        } catch (e) {
+            console.error(e);
+            prixSpan.textContent = 'Erreur';
+        }
+    }
+
+    document.querySelectorAll('#formReserver input, #formReserver select, #formCommander input, #formCommander select')
+        .forEach(el => {
+            el.addEventListener('input', function() {
+                clearTimeout(this._timer);
+                this._timer = setTimeout(() => {
+                    const form = this.closest('form');
+                    if (form.id === 'formReserver') estimerPrix('formReserver', 'prixReserver');
+                    else if (form.id === 'formCommander') estimerPrix('formCommander', 'prixCommander');
+                }, 400);
+            });
+            el.addEventListener('change', function() {
+                const form = this.closest('form');
+                if (form.id === 'formReserver') estimerPrix('formReserver', 'prixReserver');
+                else if (form.id === 'formCommander') estimerPrix('formCommander', 'prixCommander');
+            });
+        });
+
+    // ========== SOUMISSION FORMULAIRE ==========
+    async function soumettreFormulaire(formId, type) {
+        const form = document.getElementById(formId);
+        const formData = new FormData(form);
+        const data = {
+            nom: formData.get('nom'),
+            email: formData.get('email'),
+            depart: formData.get('depart'),
+            arrivee: formData.get('arrivee'),
+            vehicule: formData.get('vehicule'),
+            type: type
+        };
+        const prixSpan = form.querySelector('.tarif strong');
+        let prix = prixSpan.textContent.replace(/[^0-9]/g, '');
+        if (!prix) {
+            showToast('⏳ Veuillez attendre le calcul du tarif', 'error');
+            return;
+        }
+        data.prix = parseInt(prix);
+        commandeEnCours = data;
+
+        document.getElementById('formReserverContainer').classList.remove('actif');
+        document.getElementById('formCommanderContainer').classList.remove('actif');
+
+        afficherPaiement(data);
+    }
+
+    function afficherPaiement(data) {
+        const recap = document.getElementById('recapPaiement');
+        recap.innerHTML = `
+            <p><strong>Nom :</strong> ${data.nom}</p>
+            <p><strong>Email :</strong> ${data.email}</p>
+            <p><strong>Départ :</strong> ${data.depart}</p>
+            <p><strong>Arrivée :</strong> ${data.arrivee}</p>
+            <p><strong>Véhicule :</strong> ${data.vehicule}</p>
+            <p class="total"><strong>Total :</strong> ${data.prix} FCFA</p>
+        `;
+        document.getElementById('paiementContainer').style.display = 'block';
+    }
+
+    document.getElementById('formCommander').addEventListener('submit', function(e) {
+        e.preventDefault();
+        soumettreFormulaire('formCommander', 'commande');
+    });
+    document.getElementById('formReserver').addEventListener('submit', function(e) {
+        e.preventDefault();
+        soumettreFormulaire('formReserver', 'reservation');
+    });
+
+    // ========== PAIEMENT AVEC STARTBUTTON (RÉEL) ==========
+    function payerAvecStartbutton(channel) {
+        if (!commandeEnCours) {
+            showToast('❌ Aucune commande en cours', 'error');
+            return;
+        }
+
+        // Vérifier / charger le SDK
+        if (typeof window.SBInit === 'undefined') {
+            chargerStartbutton(function() {
+                // Après chargement, réessayer
+                payerAvecStartbutton(channel);
+            });
+            return;
+        }
+
+        // SDK chargé, procéder
+        const montant = commandeEnCours.prix;
+        const email = commandeEnCours.email || 'client@test.com';
+        // Pour le test, on utilise un numéro fixe. En production, demandez le numéro.
+        const telephone = '6XXXXXXXX';
+
+        try {
+            window.SBInit({
+                phone: telephone,
+                key: 'sb_0cfde60fd17dfc8fd716ffaf5dbb658d041918ccc45a27b6',
+                amount: montant,
+                currency: 'XAF',
+                email: email,
+                channels: [channel],
+                env: 'test',  // Passer à 'prod' en production
+                success: (res) => {
+                    console.log('✅ Paiement réussi', res);
+                    showToast('✅ Paiement accepté ! Transaction #' + (res.transactionId || 'OK'), 'success');
+                    // Enregistrer la commande
+                    enregistrerCommande(commandeEnCours);
+                    commandeEnCours = null;
+                    document.getElementById('paiementContainer').style.display = 'none';
+                    setTimeout(retourAccueil, 3000);
+                },
+                error: (res) => {
+                    console.error('❌ Erreur paiement', res);
+                    showToast('❌ Erreur de paiement : ' + (res.message || 'Veuillez réessayer'), 'error');
+                },
+                close: () => {
+                    console.log('Fenêtre de paiement fermée');
+                }
+            });
+        } catch (e) {
+            console.error(e);
+            showToast('❌ Erreur : ' + e.message, 'error');
+        }
+    }
+
+    // ========== ENREGISTRER LA COMMANDE ==========
+    async function enregistrerCommande(data) {
+        try {
+            const resp = await fetch('/api/reserver', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            const result = await resp.json();
+            if (result.success) {
+                console.log('✅ Commande enregistrée avec succès');
+            } else {
+                console.error('Erreur enregistrement:', result.error);
+            }
+        } catch (e) {
+            console.error('Erreur réseau:', e);
+        }
+    }
+
+    // ========== TOAST ==========
+    function showToast(msg, type = 'success') {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.style.display = 'block';
+        toast.style.borderLeftColor = type === 'success' ? '#10b981' : '#ef4444';
+        clearTimeout(toast._timer);
+        toast._timer = setTimeout(() => toast.style.display = 'none', 5000);
+    }
+
+    // Pré-charger le SDK au chargement de la page pour gagner du temps
+    window.addEventListener('load', function() {
+        chargerStartbutton(function() {
+            console.log('SDK Startbutton prêt');
+        });
+    });
+</script>
+</body>
+</html>
