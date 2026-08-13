@@ -222,6 +222,69 @@
             max-width: 350px;
         }
 
+        /* ----- Modal Mobile Money ----- */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15,23,42,0.6);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            padding: 1rem;
+        }
+        .modal-overlay.actif { display: flex; }
+        .modal {
+            background: white;
+            border-radius: 20px;
+            padding: 2rem;
+            max-width: 420px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: fadeIn 0.3s ease;
+        }
+        .modal h3 { font-size: 1.4rem; color: #0f172a; margin-bottom: 0.3rem; }
+        .modal .modal-montant {
+            color: #2563eb;
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+        }
+        .modal input {
+            width: 100%;
+            padding: 0.7rem 1rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            background: #f8fafc;
+        }
+        .modal input:focus { outline: 2px solid #60a5fa; border-color: transparent; }
+        .provider-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin: 0.3rem 0 0.2rem;
+        }
+        .provider-btn {
+            padding: 0.9rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            background: white;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 0.95rem;
+            font-weight: 600;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.3rem;
+            color: #334155;
+        }
+        .provider-btn .icon { font-size: 1.8rem; }
+        .provider-btn:hover { border-color: #2563eb; background: #f0f9ff; }
+        .provider-btn.actif { border-color: #2563eb; background: #eff6ff; box-shadow: 0 0 0 3px rgba(37,99,235,0.15); }
+        #momoStatut { text-align: center; margin-top: 1rem; color: #475569; font-size: 0.9rem; line-height: 1.4; }
+
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(20px); }
             to { opacity: 1; transform: translateY(0); }
@@ -347,15 +410,15 @@
             <div class="recap" id="recapPaiement"></div>
             <p style="font-weight:600; margin-top:1rem;">Choisissez votre moyen de paiement :</p>
             <div class="paiement-options">
-                <button onclick="payerAvecStartbutton('card')">
+                <button onclick="payerCarte()">
                     <span class="icon">💳</span> Carte bancaire
                 </button>
-                <button onclick="payerAvecStartbutton('mobile_money')">
+                <button onclick="ouvrirModalMomo()">
                     <span class="icon">📱</span> Mobile Money
                 </button>
             </div>
             <p style="font-size:0.8rem; color:#64748b; text-align:center; margin-top:1rem;">
-                🔒 Paiement sécurisé par Startbutton
+                🔒 Paiement Mobile Money sécurisé
             </p>
         </div>
     </div>
@@ -363,33 +426,40 @@
     <div class="toast" id="toast"></div>
 </div>
 
+<!-- MODAL MOBILE MONEY -->
+<div class="modal-overlay" id="modalMomo">
+    <div class="modal">
+        <h3>📱 Paiement Mobile Money</h3>
+        <p class="modal-montant" id="modalMontant"></p>
+
+        <div class="form-group">
+            <label>Choisissez votre opérateur</label>
+            <div class="provider-options">
+                <button type="button" class="provider-btn" data-op="MOMO" onclick="choisirOperateur('MOMO')">
+                    <span class="icon">🟡</span> MTN MoMo
+                </button>
+                <button type="button" class="provider-btn" data-op="OM" onclick="choisirOperateur('OM')">
+                    <span class="icon">🟠</span> Orange Money
+                </button>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Numéro Mobile Money</label>
+            <input type="tel" id="momoPhone" placeholder="Ex: 677123456" autocomplete="tel">
+        </div>
+
+        <button class="btn-submit btn-reserver" id="btnPayerMomo" onclick="lancerPaiementMomo()">Payer maintenant</button>
+        <button class="btn-retour" style="margin-top:1rem; justify-content:center; width:100%;" onclick="fermerModalMomo()">Annuler</button>
+
+        <div id="momoStatut"></div>
+    </div>
+</div>
+
 <script>
     // ========== VARIABLES GLOBALES ==========
     let commandeEnCours = null;
-    let sdkCharge = false;
-
-    // ========== FONCTION POUR CHARGER LE SDK STARTBUTTON ==========
-    function chargerStartbutton(callback) {
-        if (typeof window.SBInit !== 'undefined') {
-            sdkCharge = true;
-            if (callback) callback();
-            return;
-        }
-
-        showToast('⏳ Chargement du système de paiement...', 'success');
-        const script = document.createElement('script');
-        script.src = 'https://checkout.startbutton.tech/version/latest/sb-web-sdk.min.js';
-        script.async = true;
-        script.onload = function() {
-            sdkCharge = true;
-            showToast('✅ Système de paiement chargé', 'success');
-            if (callback) callback();
-        };
-        script.onerror = function() {
-            showToast('❌ Erreur de chargement du SDK de paiement. Vérifiez votre connexion.', 'error');
-        };
-        document.head.appendChild(script);
-    }
+    let operateurChoisi = null;
 
     // ========== NAVIGATION ==========
     function afficherFormulaire(type) {
@@ -570,58 +640,157 @@
         soumettreFormulaire('formReserver', 'reservation');
     });
 
-    // ========== PAIEMENT AVEC STARTBUTTON (RÉEL) ==========
-    function payerAvecStartbutton(channel) {
+    // ========== PAIEMENT PAR CARTE (non disponible) ==========
+    function payerCarte() {
+        showToast('💡 Paiement par carte bientôt disponible. Utilisez Mobile Money.', 'error');
+    }
+
+    // ========== MODAL MOBILE MONEY ==========
+    function ouvrirModalMomo() {
         if (!commandeEnCours) {
             showToast('❌ Aucune commande en cours', 'error');
             return;
         }
+        operateurChoisi = null;
+        document.querySelectorAll('.provider-btn').forEach(b => b.classList.remove('actif'));
+        document.getElementById('momoPhone').value = '';
+        document.getElementById('momoStatut').textContent = '';
+        const btn = document.getElementById('btnPayerMomo');
+        btn.disabled = false;
+        btn.textContent = 'Payer maintenant';
+        document.getElementById('modalMontant').textContent = 'Montant à payer : ' + commandeEnCours.prix + ' FCFA';
+        document.getElementById('modalMomo').classList.add('actif');
+    }
 
-        // Vérifier / charger le SDK
-        if (typeof window.SBInit === 'undefined') {
-            chargerStartbutton(function() {
-                // Après chargement, réessayer
-                payerAvecStartbutton(channel);
-            });
+    function fermerModalMomo() {
+        document.getElementById('modalMomo').classList.remove('actif');
+    }
+
+    function choisirOperateur(op) {
+        operateurChoisi = op;
+        document.querySelectorAll('.provider-btn').forEach(b => {
+            b.classList.toggle('actif', b.dataset.op === op);
+        });
+    }
+
+    // Met le numéro au format international attendu (237XXXXXXXXX)
+    function normaliserPhone(p) {
+        let d = (p || '').replace(/\D/g, '');
+        if (d.startsWith('237')) return d;
+        if (d.length === 9) return '237' + d;
+        return d;
+    }
+
+    async function lancerPaiementMomo() {
+        if (!commandeEnCours) {
+            showToast('❌ Aucune commande en cours', 'error');
+            return;
+        }
+        if (!operateurChoisi) {
+            showToast('❌ Veuillez choisir un opérateur (MTN ou Orange)', 'error');
+            return;
+        }
+        const phone = normaliserPhone(document.getElementById('momoPhone').value);
+        if (phone.length < 11) {
+            showToast('❌ Numéro Mobile Money invalide', 'error');
             return;
         }
 
-        // SDK chargé, procéder
-        const montant = commandeEnCours.prix;
-        const email = commandeEnCours.email || 'client@test.com';
-        // Pour le test, on utilise un numéro fixe. En production, demandez le numéro.
-        const telephone = '6XXXXXXXX';
+        const btn = document.getElementById('btnPayerMomo');
+        const statut = document.getElementById('momoStatut');
+        btn.disabled = true;
+        btn.textContent = '⏳ Initiation...';
+        statut.textContent = 'Initiation du paiement...';
 
         try {
-            window.SBInit({
-                phone: telephone,
-                key: 'sb_0cfde60fd17dfc8fd716ffaf5dbb658d041918ccc45a27b6',
-                amount: montant,
-                currency: 'XAF',
-                email: email,
-                channels: [channel],
-                env: 'test',  // Passer à 'prod' en production
-                success: (res) => {
-                    console.log('✅ Paiement réussi', res);
-                    showToast('✅ Paiement accepté ! Transaction #' + (res.transactionId || 'OK'), 'success');
-                    // Enregistrer la commande
-                    enregistrerCommande(commandeEnCours);
-                    commandeEnCours = null;
-                    document.getElementById('paiementContainer').style.display = 'none';
-                    setTimeout(retourAccueil, 3000);
-                },
-                error: (res) => {
-                    console.error('❌ Erreur paiement', res);
-                    showToast('❌ Erreur de paiement : ' + (res.message || 'Veuillez réessayer'), 'error');
-                },
-                close: () => {
-                    console.log('Fenêtre de paiement fermée');
-                }
+            const resp = await fetch('/api/paiement/initier', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    operator: operateurChoisi,
+                    phone: phone,
+                    amount: commandeEnCours.prix,
+                    productName: 'Go-Mboa - ' + (commandeEnCours.type || 'course')
+                })
             });
+            const data = await resp.json();
+
+            if (!resp.ok || !data.depositId) {
+                showToast('❌ ' + (data.error || "Échec de l'initiation du paiement"), 'error');
+                btn.disabled = false;
+                btn.textContent = 'Payer maintenant';
+                statut.textContent = '';
+                return;
+            }
+
+            statut.innerHTML = '📲 Confirmez le paiement sur votre téléphone<br>(saisissez votre code Mobile Money si demandé)';
+            showToast('📲 Validez la transaction sur votre téléphone', 'success');
+            await verifierPaiement(data.depositId, phone, btn, statut);
         } catch (e) {
             console.error(e);
-            showToast('❌ Erreur : ' + e.message, 'error');
+            showToast('❌ Erreur réseau lors du paiement', 'error');
+            btn.disabled = false;
+            btn.textContent = 'Payer maintenant';
+            statut.textContent = '';
         }
+    }
+
+    // Sonde régulièrement l'état du dépôt jusqu'à résolution
+    async function verifierPaiement(depositId, phone, btn, statut) {
+        const OK = ['SUCCESS', 'SUCCESSFUL', 'COMPLETED', 'COMPLETE', 'PAID', 'SUCCES', 'CONFIRMED'];
+        const KO = ['FAILED', 'FAILURE', 'CANCELLED', 'CANCELED', 'REJECTED', 'ECHEC', 'ERROR', 'EXPIRED'];
+        const maxTentatives = 20;
+
+        for (let i = 0; i < maxTentatives; i++) {
+            await new Promise(r => setTimeout(r, 3000));
+            let data;
+            try {
+                const resp = await fetch('/api/paiement/verifier', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ depositId })
+                });
+                data = await resp.json();
+            } catch (e) {
+                continue;  // réseau instable : on réessaie
+            }
+
+            const st = (data.status || '').toString().toUpperCase();
+            statut.textContent = 'Vérification en cours… (' + (i + 1) + '/' + maxTentatives + ')'
+                + (st ? ' — statut : ' + st : '');
+
+            if (OK.includes(st)) {
+                paiementReussi(depositId, phone);
+                return;
+            }
+            if (KO.includes(st)) {
+                showToast('❌ Paiement échoué ou annulé', 'error');
+                statut.textContent = 'Paiement échoué. Vous pouvez réessayer.';
+                btn.disabled = false;
+                btn.textContent = 'Réessayer';
+                return;
+            }
+        }
+
+        showToast('⏱️ Délai dépassé. Vérifiez votre téléphone puis réessayez.', 'error');
+        statut.textContent = 'Délai dépassé.';
+        btn.disabled = false;
+        btn.textContent = 'Réessayer';
+    }
+
+    function paiementReussi(depositId, phone) {
+        showToast('✅ Paiement réussi ! Course enregistrée.', 'success');
+        const data = Object.assign({}, commandeEnCours, {
+            operator: operateurChoisi,
+            phone: phone,
+            depositId: depositId,
+            status: 'paye'
+        });
+        enregistrerCommande(data);
+        commandeEnCours = null;
+        fermerModalMomo();
+        document.getElementById('paiementContainer').style.display = 'none';
+        setTimeout(retourAccueil, 3000);
     }
 
     // ========== ENREGISTRER LA COMMANDE ==========
@@ -653,12 +822,6 @@
         toast._timer = setTimeout(() => toast.style.display = 'none', 5000);
     }
 
-    // Pré-charger le SDK au chargement de la page pour gagner du temps
-    window.addEventListener('load', function() {
-        chargerStartbutton(function() {
-            console.log('SDK Startbutton prêt');
-        });
-    });
 </script>
 </body>
 </html>
